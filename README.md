@@ -12,15 +12,26 @@ parts plus the proxy packages).
 
 (Or in a terminal: `npm install` then `npm start`.)
 
-## Put it online so it works anywhere
-The proxy needs a host that runs Node and allows WebSockets. A static host
-(GitHub Pages, Netlify, Vercel, Site123) can NOT run it.
-- **Render (free tier):** put this folder in a GitHub repo, then on render.com choose
-  New > Blueprint and pick the repo (`render.yaml` is set up), or New > Web Service with
-  build `npm install`, start `npm start`, and Health Check Path `/healthz`.
-- **Anything else (Railway, Fly.io, Replit, a VPS):** build `npm install`, start `npm start`.
-  A `Dockerfile` is included too. The host provides PORT automatically.
-Use the https address it gives you. Service workers need HTTPS (localhost is exempt).
+## Deploy online with the proxy
+
+The Browser needs the Node server. Opening `public/index.html` by itself or publishing only
+static files will show “Proxy files were not found.”
+
+### Vercel (full proxy)
+
+This repository includes the Vercel function and routing configuration. Import
+`goofygooberr60-boop/marine-os-2` into Vercel, keep the project root at the repository root,
+and deploy. The config serves `public/` and runs `api/server.js` for the proxy assets and
+Wisp WebSocket tunnel. Use the HTTPS Vercel URL.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgoofygooberr60-boop%2Fmarine-os-2)
+
+### Render or another Node host
+
+The included `render.yaml` can create a full Node web service on Render. For another Node
+host (Railway, Fly.io, Replit, or a VPS), run `npm install` and `npm start`; a
+`Dockerfile` is included. Open the HTTPS address the host gives you. Service workers need
+HTTPS; localhost is exempt.
 
 ## Netlify (static edition)
 The repository includes a Netlify build configuration at its root. Import the GitHub
@@ -29,7 +40,7 @@ read `netlify.toml` and build the static edition automatically. The build comman
 `node marine-os-proxy/scripts/build-netlify.js` and the publish directory is
 `marine-os-proxy/dist`.
 
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/goofygooberr60-boop/marine-OS)
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/goofygooberr60-boop/marine-os-2)
 
 This edition serves the Marine OS interface and local tools. The built-in Browser and
 proxy-powered launchers are disabled because Netlify publishes static files and does

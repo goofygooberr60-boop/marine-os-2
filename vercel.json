@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install --omit=optional",
+  "outputDirectory": "public",
+  "fluid": true,
+  "functions": {
+    "api/server.js": {
+      "maxDuration": 300,
+      "includeFiles": "{public/**,node_modules/@mercuryworkshop/**,node_modules/@titaniumnetwork-dev/ultraviolet/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/wisp/:path*",
+      "destination": "/api/server?__marine_path=/wisp/:path*"
+    },
+    {
+      "source": "/uv/:path*",
+      "destination": "/api/server?__marine_path=/uv/:path*"
+    },
+    {
+      "source": "/epoxy/:path*",
+      "destination": "/api/server?__marine_path=/epoxy/:path*"
+    },
+    {
+      "source": "/baremux/:path*",
+      "destination": "/api/server?__marine_path=/baremux/:path*"
+    },
+    {
+      "source": "/diag",
+      "destination": "/api/server?__marine_path=/diag"
+    },
+    {
+      "source": "/healthz",
+      "destination": "/api/server?__marine_path=/healthz"
+    }
+  ]
+}

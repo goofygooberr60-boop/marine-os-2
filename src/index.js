@@ -11,7 +11,7 @@ import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(here, "../public");
-const modulesDir = path.resolve(here, "../node_modules");
+const modulesDir = process.env.VERCEL ? path.resolve(process.cwd(), "node_modules") : path.resolve(here, "../node_modules");
 
 // ---------- Wisp (the tunnel both proxies use) ----------
 try { logging.set_level(logging.NONE); } catch {}
@@ -135,8 +135,18 @@ async function diag() {
   return diagCache;
 }
 
+function restoreVercelRequestPath(req) {
+  if (!process.env.VERCEL || !req.url) return;
+  const url = new URL(req.url, "http://marine-os.local");
+  const originalPath = url.searchParams.get("__marine_path");
+  if (!originalPath || !originalPath.startsWith("/")) return;
+  url.searchParams.delete("__marine_path");
+  req.url = originalPath + url.search;
+}
+
 const server = createServer(async (req, res) => {
   try {
+    restoreVercelRequestPath(req);
     if (req.url === "/healthz") { res.setHeader("Cache-Control", "no-store"); res.end("ok"); return; }
     if (req.url === "/diag") { res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(await diag())); return; }
     // Optional: only if the proxy loads but pages never arrive.  ISOLATE=1 npm start  (can blank game embeds)
@@ -160,17 +170,23 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
 server.on("upgrade", (req, socket, head) => {
-  if (req.url.endsWith("/wisp/")) {
-    socket.setNoDelay(true);            // send small packets immediately (lower latency)
-    socket.setKeepAlive(true, 30000);   // stop idle tunnels being dropped
-    wisp.routeRequest(req, socket, head);
-  } else socket.destroy();
+  const requestedPath = req.url;
+  restoreVercelRequestPath(req);
+  req.url = "/wisp/"; // Wisp selects its protocol from the trailing-slash path.
+  console.log("Wisp WebSocket upgrade:", requestedPath);
+  socket.setNoDelay(true);
+  socket.setKeepAlive(true, 30000);
+  wisp.routeRequest(req, socket, head);
 });
 
 // One bad connection should never take the whole server down.
 process.on("uncaughtException", (e) => console.error("uncaught:", e.message));
 process.on("unhandledRejection", (e) => console.error("unhandled:", e && e.message));
 
-const port = Number(process.env.PORT) || 8080;
-server.listen({ port, host: "0.0.0.0" }, () => console.log(`Marine OS is running:  http://localhost:${port}`));
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { server.close(); process.exit(0); });
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT) || 8080;
+  server.listen({ port, host: "0.0.0.0" }, () => console.log(`Marine OS is running:  http://localhost:${port}`));
+  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { server.close(); process.exit(0); });
+}
+
+export default server;
